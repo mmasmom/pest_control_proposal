@@ -806,15 +806,9 @@
 
       let settings = loadSettings();
 
-      // Proposal rows state (initialized from preset services)
+      // Proposal rows state (starts empty, user selects from dropdown or enters values)
       let detailRows = [
-        {
-          code: settings.presetServices[0] ? settings.presetServices[0].code : '',
-          details: settings.presetServices[0] ? settings.presetServices[0].details : '',
-          months: settings.presetServices[0] ? (Number(settings.presetServices[0].months) || 12) : 12,
-          visits: settings.presetServices[0] ? (Number(settings.presetServices[0].visits) || 12) : 12,
-          price: settings.presetServices[0] ? (Number(settings.presetServices[0].price) || 0) : 0
-        }
+        { code: '', details: '', months: '', visits: '', price: '' }
       ];
 
       // Payment terms state: user picks method (ADVANCED PAYMENT, CREDIT LIMITE, OTHER TERMS) then option or free text
@@ -1305,7 +1299,7 @@
       });
 
       function addDetailRow() {
-        detailRows.push({ code: '', details: '', months: 12, visits: 12, price: 0 });
+        detailRows.push({ code: '', details: '', months: '', visits: '', price: '' });
         renderDetailRows();
         recalcTotals();
       }
@@ -1352,7 +1346,7 @@
         const otherInp = document.getElementById('inpOtherService');
         if (otherInp) otherInp.value = '';
 
-        detailRows = [{ code: '', details: '', months: 1, visits: 1, price: 0 }];
+        detailRows = [{ code: '', details: '', months: '', visits: '', price: '' }];
         renderDetailRows();
         recalcTotals();
         showToast('تم تجهيز عرض سعر جديد برقم ' + newNo);
