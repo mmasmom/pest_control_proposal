@@ -412,11 +412,13 @@
             </tr>
             <tr>
               <td colspan="3" class="py-1">
-                <div class="grid grid-cols-2 gap-2 items-center">
-                  <input id="inpClientEn" type="text" class="prop-input font-semibold text-left text-[10.5px]" placeholder="Client Company Name (EN)" />
-                  <input id="inpClientAr" type="text" class="prop-input rtl font-semibold text-right" placeholder="اسم شركة العميل (عربي)" />
-                </div>
+                <input id="inpClientName" type="text" dir="auto" class="prop-input font-semibold text-center text-[11px]" placeholder="اسم العميل / Client Company Name" />
               </td>
+            </tr>
+            <tr>
+              <td class="info-label-en">Address:</td>
+              <td><input id="inpClientAddress" type="text" dir="auto" class="prop-input text-center" placeholder="—" /></td>
+              <td class="info-label-ar">العنوان:</td>
             </tr>
             <tr>
               <td class="info-label-en">Contact Person:</td>
@@ -1376,8 +1378,8 @@
         const newNo = generateTimestampPropNo();
         document.getElementById('inpPropNo').value = newNo;
         initDates();
-        document.getElementById('inpClientEn').value = '';
-        document.getElementById('inpClientAr').value = '';
+        document.getElementById('inpClientName').value = '';
+        document.getElementById('inpClientAddress').value = '';
         document.getElementById('inpClientContact').value = '';
         document.getElementById('inpClientPhone').value = '';
         document.getElementById('inpClientEmail').value = '';
