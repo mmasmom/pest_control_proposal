@@ -329,7 +329,7 @@
           <span>عرض جديد / New</span>
         </button>
 
-        <span id="buildTag" class="text-[10px] text-gray-400 font-mono" title="رقم الإصدار">v2.6</span>
+        <span id="buildTag" class="text-[10px] text-gray-400 font-mono" title="رقم الإصدار">v2.9</span>
         <select id="selStatus" class="px-2 py-1.5 rounded-lg text-xs font-bold border cursor-pointer" title="حالة العرض / Status"></select>
 
         <button id="btnArchive" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-100 hover:bg-amber-200 text-amber-900 transition cursor-pointer">
@@ -384,19 +384,31 @@
             </tr>
             <tr>
               <td class="info-label-en">Date :</td>
-              <td><input id="inpDate" type="text" class="prop-input text-center" /></td>
+              <td><div class="flex items-center gap-1">
+                  <input id="inpDate" type="text" class="prop-input text-center flex-1 min-w-0" />
+                  <span class="no-print relative shrink-0">
+                    <button type="button" data-dp-btn="inpDate" class="w-6 h-6 flex items-center justify-center rounded hover:bg-gray-100 text-sm cursor-pointer" title="اختيار التاريخ / Pick date">&#128197;</button>
+                    <input type="date" data-dp-input="inpDate" tabindex="-1" aria-hidden="true" class="absolute right-0 top-full w-px h-px opacity-0 pointer-events-none" />
+                  </span>
+                </div></td>
               <td class="info-label-ar">التاريخ:</td>
             </tr>
             <tr>
               <td class="info-label-en">Valid until:</td>
-              <td><input id="inpValidUntil" type="text" class="prop-input text-center" /></td>
+              <td><div class="flex items-center gap-1">
+                  <input id="inpValidUntil" type="text" class="prop-input text-center flex-1 min-w-0" />
+                  <span class="no-print relative shrink-0">
+                    <button type="button" data-dp-btn="inpValidUntil" class="w-6 h-6 flex items-center justify-center rounded hover:bg-gray-100 text-sm cursor-pointer" title="اختيار التاريخ / Pick date">&#128197;</button>
+                    <input type="date" data-dp-input="inpValidUntil" tabindex="-1" aria-hidden="true" class="absolute right-0 top-full w-px h-px opacity-0 pointer-events-none" />
+                  </span>
+                </div></td>
               <td class="info-label-ar">صالح حتى:</td>
             </tr>
             <tr>
               <td class="info-label-en">Sales Executive:</td>
               <td>
                 <div class="flex items-center gap-1">
-                  <input id="inpSalesExec" type="text" class="prop-input text-center font-medium flex-1 min-w-0" value="RAED REFAAT" />
+                  <input id="inpSalesExec" type="text" class="prop-input text-center font-medium flex-1 min-w-0" />
                   <select id="selSalesExec" class="no-print text-[10px] border border-gray-200 rounded px-0.5 py-0.5 bg-gray-50 w-5 shrink-0 cursor-pointer" title="اختر مسؤول مبيعات من القائمة"></select>
                 </div>
               </td>
@@ -404,12 +416,12 @@
             </tr>
             <tr>
               <td class="info-label-en">Contact Number:</td>
-              <td><input id="inpSalesPhone" type="text" class="prop-input text-center" value="053 223 8946" /></td>
+              <td><input id="inpSalesPhone" type="text" class="prop-input text-center" /></td>
               <td class="info-label-ar">رقم الاتصال:</td>
             </tr>
             <tr>
               <td class="info-label-en">Email:</td>
-              <td><input id="inpSalesEmail" type="text" class="prop-input text-center" value="raed@hitpestcontrol.com" /></td>
+              <td><input id="inpSalesEmail" type="text" class="prop-input text-center" /></td>
               <td class="info-label-ar">البريد:</td>
             </tr>
           </table>
@@ -1441,6 +1453,8 @@
         document.getElementById('selStatus').value = 'review';
         document.getElementById('inpPropNo').value = newNo;
         initDates();
+        ['inpValidUntil', 'inpSalesExec', 'inpSalesPhone', 'inpSalesEmail'].forEach((id) => { document.getElementById(id).value = ''; });
+        document.getElementById('selSalesExec').value = '';
         document.getElementById('inpClientName').value = '';
         document.getElementById('inpClientAddress').value = '';
         renderRegionOptions('');
@@ -2405,6 +2419,23 @@ function doPost(e) {
       });
       paintStatus();
 
+      // ---- Date pickers ----
+      document.querySelectorAll('[data-dp-btn]').forEach((btn) => {
+        const id = btn.dataset.dpBtn;
+        const txt = document.getElementById(id);
+        const dp = document.querySelector('[data-dp-input="' + id + '"]');
+        btn.addEventListener('click', () => {
+          const m = String(txt.value).trim().match(/^(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})$/);
+          dp.value = m ? m[1] + '-' + m[2].padStart(2, '0') + '-' + m[3].padStart(2, '0') : '';
+          try { dp.showPicker(); } catch (e) { dp.focus(); dp.click(); }
+        });
+        dp.addEventListener('change', () => {
+          if (!dp.value) return;
+          txt.value = dp.value.replace(/-/g, '/');
+          txt.dispatchEvent(new Event('input', { bubbles: true }));
+        });
+      });
+
       // ================== INIT ==================
       if (settings.googleScriptUrl) {
         pullFromGoogleSheet(settings.googleScriptUrl, true);
@@ -2418,6 +2449,8 @@ function doPost(e) {
       applySettingsToProposal();
       renderDetailRows();
       recalcTotals();
+      ['inpValidUntil', 'inpSalesExec', 'inpSalesPhone', 'inpSalesEmail'].forEach((id) => { document.getElementById(id).value = ''; });
+      document.getElementById('selSalesExec').value = '';
       setDirty(false);
     })();
   </script>
