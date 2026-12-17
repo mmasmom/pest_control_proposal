@@ -308,7 +308,20 @@
         color: #111827 !important;
       }
     }
-  </style>
+    /* Region + Email: value box ~40% wider, extending only into the empty part of the label cells */
+  .prop-input.field-wide {
+    display: block;
+    width: calc(100% + min(20%, 40px) + min(20%, 32px));
+    max-width: none;
+    margin-left: calc(-1 * min(20%, 40px));
+    margin-right: calc(-1 * min(20%, 32px));
+  }
+  /* v3: service type chips */
+  .svc-chip { display: inline-flex; align-items: center; gap: 5px; border: 1px solid #8cb153; background: #f4f9ec; color: #1f2937; border-radius: 999px; padding: 1px 4px 1px 9px; font-weight: 500; line-height: 1.5; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .svc-chip-x { width: 15px; height: 15px; border-radius: 50%; line-height: 13px; font-size: 13px; font-weight: 700; color: #b91c1c; cursor: pointer; text-align: center; }
+  .svc-chip-x:hover { background: #fee2e2; }
+  @media print { .svc-chip { padding: 1px 9px; } }
+</style>
 </head>
 <body>
 
@@ -329,7 +342,7 @@
           <span>عرض جديد / New</span>
         </button>
 
-        <span id="buildTag" class="text-[10px] text-gray-400 font-mono" title="رقم الإصدار">v2.9</span>
+        <span id="buildTag" class="text-[10px] text-gray-400 font-mono" title="رقم الإصدار">v3.03</span>
         <select id="selStatus" class="px-2 py-1.5 rounded-lg text-xs font-bold border cursor-pointer" title="حالة العرض / Status"></select>
 
         <button id="btnArchive" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-100 hover:bg-amber-200 text-amber-900 transition cursor-pointer">
@@ -442,7 +455,7 @@
             </tr>
             <tr>
               <td class="info-label-en">Region:</td>
-              <td><select id="selClientRegion" dir="auto" class="prop-input text-center cursor-pointer"></select></td>
+              <td><select id="selClientRegion" dir="auto" class="prop-input field-wide text-center cursor-pointer"></select></td>
               <td class="info-label-ar">المنطقة:</td>
             </tr>
             <tr>
@@ -462,29 +475,37 @@
             </tr>
             <tr>
               <td class="info-label-en">Email:</td>
-              <td><input id="inpClientEmail" type="text" class="prop-input text-center" placeholder="—" /></td>
+              <td><input id="inpClientEmail" type="text" class="prop-input field-wide text-center" placeholder="—" /></td>
               <td class="info-label-ar">البريد:</td>
             </tr>
           </table>
         </div>
       </div>
 
-      <!-- SERVICE TYPE -->
-      <div class="section-bar">
-        <span class="section-bar-title-en">SERVICE TYPE</span>
-        <span class="section-bar-title-ar">أنواع الخدمات</span>
-      </div>
-      <div id="serviceTypeGrid" class="print-three-col grid grid-cols-1 sm:grid-cols-3 gap-x-3 gap-y-1.5 px-1 py-1 text-[10.5px]">
-        <!-- Populated by JS -->
-      </div>
-
+      <!-- PREMISES TO COVER (left) + SERVICE TYPE (right), side by side; the row height follows the taller panel -->
+      <div class="print-two-col grid grid-cols-1 md:grid-cols-2 gap-4 items-stretch">
+        <div class="flex flex-col min-w-0">
       <!-- PREMISES TO COVER -->
       <div class="section-bar">
         <span class="section-bar-title-en">PREMISES TO COVER</span>
         <span class="section-bar-title-ar">نطاق التغطية</span>
       </div>
-      <textarea id="inpPremises" dir="auto" class="prop-textarea screen-only-textarea" placeholder="Free Text / نطاق التغطية..."></textarea>
+      <textarea id="inpPremises" dir="auto" rows="4" class="prop-textarea screen-only-textarea flex-1" placeholder="Free Text / نطاق التغطية..."></textarea>
       <div id="printPremises" dir="auto" class="print-only-text hidden"></div>
+        </div>
+        <div class="flex flex-col min-w-0">
+      <!-- SERVICE TYPE -->
+      <div class="section-bar">
+        <span class="section-bar-title-en">SERVICE TYPE</span>
+        <button id="btnAddSvc" data-nodirty type="button" class="no-print inline-flex items-center gap-1 px-2 py-0.5 rounded bg-[#eef5e4] hover:bg-[#d8e7c1] text-[#3f5d15] border border-[#8cb153] text-[10px] font-bold transition cursor-pointer">
+          <span>+</span>
+          <span>إضافة نوع خدمة / Add Type</span>
+        </button>
+        <span class="section-bar-title-ar">أنواع الخدمات</span>
+      </div>
+      <div id="serviceTypeGrid" class="flex flex-wrap gap-1.5 px-1 py-1.5 text-[10.5px] min-h-[26px]"></div>
+        </div>
+      </div>
 
       <!-- NOTES -->
       <div class="section-bar">
@@ -601,6 +622,21 @@
 
     </div>
   </main>
+
+  <!-- SERVICE PICKER MODAL -->
+  <div id="svcPickerModal" class="no-print hidden fixed inset-0 z-[60] bg-black/50 items-center justify-center p-3">
+    <div class="bg-white rounded-xl shadow-2xl w-full max-w-3xl max-h-[88vh] flex flex-col">
+      <div class="flex items-center justify-between px-4 py-3 border-b">
+        <h3 class="font-bold text-gray-800 text-sm">اختيار أنواع الخدمات / Select Service Types</h3>
+        <button id="btnSvcPickerClose" type="button" class="text-gray-400 hover:text-gray-600 text-xl font-bold cursor-pointer">&times;</button>
+      </div>
+      <div id="svcPickerList" class="p-4 overflow-auto grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1 text-[12px]"></div>
+      <div class="flex items-center justify-end gap-2 px-4 py-3 border-t">
+        <button id="btnSvcPickerCancel" type="button" class="px-4 py-1.5 rounded-lg text-xs font-semibold bg-gray-100 hover:bg-gray-200 text-gray-700 cursor-pointer">إلغاء / Cancel</button>
+        <button id="btnSvcPickerDone" type="button" class="px-4 py-1.5 rounded-lg text-xs font-semibold bg-[#6d9c2a] hover:bg-[#557e1d] text-white cursor-pointer">إضافة / Done</button>
+      </div>
+    </div>
+  </div>
 
   <!-- ARCHIVE MODAL -->
   <div id="archiveModal" class="no-print hidden fixed inset-0 z-[60] bg-black/50 items-center justify-center p-3">
@@ -1110,32 +1146,89 @@
       }
 
       // ================== RENDERING ==================
+      // ================== SERVICE TYPES (chips + picker) ==================
+      let selectedServices = [];
+      let otherServiceText = '';
+      const SERVICE_FLAT = SERVICE_TYPES.reduce((a, c) => a.concat(c), []);
+
       function renderServiceTypes() {
-        const grid = document.getElementById('serviceTypeGrid');
-        grid.innerHTML = '';
-        SERVICE_TYPES.forEach((col) => {
-          const colDiv = document.createElement('div');
-          colDiv.className = 'space-y-1';
-          col.forEach((item) => {
-            const label = document.createElement('label');
-            label.className = 'flex items-center gap-1.5 cursor-pointer select-none';
-            if (item.isOther) {
-              label.innerHTML = `
-                <input type="checkbox" class="svc-check" data-svc="${item.id}" />
-                <span class="font-medium text-gray-800 whitespace-nowrap">${item.en}/<span class="rtl">${item.ar}</span>:</span>
-                <input type="text" id="inpOtherService" class="prop-input border-b border-gray-300 rounded-none flex-1 min-w-[60px]" placeholder="..." />
-              `;
-            } else {
-              label.innerHTML = `
-                <input type="checkbox" class="svc-check" data-svc="${item.id}" />
-                <span class="font-medium text-gray-800">${item.en}/<span class="rtl">${item.ar}</span></span>
-              `;
-            }
-            colDiv.appendChild(label);
-          });
-          grid.appendChild(colDiv);
+        const box = document.getElementById('serviceTypeGrid');
+        box.innerHTML = '';
+        const items = selectedServices.map((id) => SERVICE_FLAT.find((x) => x.id === id)).filter(Boolean);
+        if (!items.length) {
+          box.innerHTML = '<span class="no-print text-gray-400 text-[10.5px]">— لم تتم إضافة أنواع خدمات بعد —</span>';
+          return;
+        }
+        items.forEach((it) => {
+          const chip = document.createElement('span');
+          chip.className = 'svc-chip';
+          const extra = it.isOther && otherServiceText ? ': ' + escapeHtml(otherServiceText) : '';
+          chip.innerHTML = `<span dir="auto">${it.en}/<span class="rtl">${it.ar}</span>${extra}</span>` +
+            `<button type="button" class="no-print svc-chip-x" data-rmsvc="${it.id}" title="حذف / Remove">&times;</button>`;
+          box.appendChild(chip);
         });
       }
+
+      function openSvcPicker() {
+        const list = document.getElementById('svcPickerList');
+        list.innerHTML = '';
+        SERVICE_FLAT.forEach((it) => {
+          const row = document.createElement('label');
+          row.className = 'flex items-center gap-2 cursor-pointer select-none p-1 rounded hover:bg-gray-50';
+          const on = selectedServices.includes(it.id) ? 'checked' : '';
+          if (it.isOther) {
+            row.className += ' sm:col-span-2';
+            row.innerHTML = `<input type="checkbox" class="svc-check svc-pick" data-id="${it.id}" ${on} />` +
+              `<span class="font-medium whitespace-nowrap">${it.en}/<span class="rtl">${it.ar}</span>:</span>` +
+              `<input type="text" id="svcOtherText" dir="auto" class="flex-1 min-w-0 border-b border-gray-300 px-1 py-0.5" value="${escapeAttr(otherServiceText)}" placeholder="..." />`;
+          } else {
+            row.innerHTML = `<input type="checkbox" class="svc-check svc-pick" data-id="${it.id}" ${on} />` +
+              `<span class="font-medium">${it.en}/<span class="rtl">${it.ar}</span></span>`;
+          }
+          list.appendChild(row);
+        });
+        const ot = document.getElementById('svcOtherText');
+        if (ot) ot.addEventListener('input', () => {
+          const cb = list.querySelector('input.svc-pick[data-id="other"]');
+          if (cb) cb.checked = ot.value.trim() !== '';
+        });
+        const m = document.getElementById('svcPickerModal');
+        m.classList.remove('hidden');
+        m.classList.add('flex');
+      }
+      function closeSvcPicker() {
+        const m = document.getElementById('svcPickerModal');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      }
+      function confirmSvcPicker() {
+        const picked = Array.from(document.querySelectorAll('#svcPickerList input.svc-pick:checked')).map((c) => c.dataset.id);
+        const kept = selectedServices.filter((id) => picked.includes(id));
+        SERVICE_FLAT.forEach((it) => { if (picked.includes(it.id) && !kept.includes(it.id)) kept.push(it.id); });
+        const changed = kept.join('|') !== selectedServices.join('|');
+        selectedServices = kept;
+        const ot = document.getElementById('svcOtherText');
+        const newOther = selectedServices.includes('other') && ot ? ot.value.trim() : '';
+        const otherChanged = newOther !== otherServiceText;
+        otherServiceText = newOther;
+        renderServiceTypes();
+        closeSvcPicker();
+        if (changed || otherChanged) setDirty(true);
+      }
+      document.getElementById('btnAddSvc').addEventListener('click', openSvcPicker);
+      document.getElementById('btnSvcPickerDone').addEventListener('click', confirmSvcPicker);
+      document.getElementById('btnSvcPickerCancel').addEventListener('click', closeSvcPicker);
+      document.getElementById('btnSvcPickerClose').addEventListener('click', closeSvcPicker);
+      document.getElementById('svcPickerModal').addEventListener('click', (e) => { if (e.target.id === 'svcPickerModal') closeSvcPicker(); });
+      document.getElementById('serviceTypeGrid').addEventListener('click', (e) => {
+        const b = e.target.closest('[data-rmsvc]');
+        if (!b) return;
+        const id = b.dataset.rmsvc;
+        selectedServices = selectedServices.filter((x) => x !== id);
+        if (id === 'other') otherServiceText = '';
+        renderServiceTypes();
+        setDirty(true);
+      });
 
       function applySettingsToProposal() {
         renderRegionOptions();
@@ -1400,7 +1493,8 @@
       // ================== PROPOSAL ACTIONS ==================
       function initDates() {
         const now = new Date();
-        const valid = new Date(now.getTime() + 10 * 24 * 60 * 60 * 1000);
+        const valid = new Date(now);
+        valid.setDate(valid.getDate() + 14); // default validity: two weeks
         document.getElementById('inpDate').value = formatDateSlash(now);
         document.getElementById('inpValidUntil').value = formatDateSlash(valid);
       }
@@ -1453,7 +1547,7 @@
         document.getElementById('selStatus').value = 'review';
         document.getElementById('inpPropNo').value = newNo;
         initDates();
-        ['inpValidUntil', 'inpSalesExec', 'inpSalesPhone', 'inpSalesEmail'].forEach((id) => { document.getElementById(id).value = ''; });
+        ['inpSalesExec', 'inpSalesPhone', 'inpSalesEmail'].forEach((id) => { document.getElementById(id).value = ''; });
         document.getElementById('selSalesExec').value = '';
         document.getElementById('inpClientName').value = '';
         document.getElementById('inpClientAddress').value = '';
@@ -1466,9 +1560,9 @@
         document.getElementById('inpNotes').value = '';
         syncTextareaMirror('inpPremises', 'printPremises');
         syncTextareaMirror('inpNotes', 'printNotes');
-        document.querySelectorAll('#serviceTypeGrid input[type="checkbox"]').forEach((c) => { c.checked = false; });
-        const otherInp = document.getElementById('inpOtherService');
-        if (otherInp) otherInp.value = '';
+        selectedServices = [];
+        otherServiceText = '';
+        renderServiceTypes();
 
         detailRows = [{ code: '', details: '', months: '', visits: '', price: '' }];
         renderDetailRows();
@@ -2220,7 +2314,7 @@ function doPost(e) {
       const bodyEl = document.getElementById('proposalBody');
       bodyEl.addEventListener('input', () => setDirty(true));
       bodyEl.addEventListener('change', () => setDirty(true));
-      bodyEl.addEventListener('click', (e) => { if (e.target.closest('button')) setDirty(true); });
+      bodyEl.addEventListener('click', (e) => { { const bt = e.target.closest('button'); if (bt && !bt.hasAttribute('data-nodirty')) setDirty(true); } });
       window.addEventListener('beforeunload', (e) => { if (dirty) { e.preventDefault(); e.returnValue = ''; } });
 
       function collectProposal() {
@@ -2233,8 +2327,8 @@ function doPost(e) {
           salesExec: g('inpSalesExec'), salesPhone: g('inpSalesPhone'), salesEmail: g('inpSalesEmail'),
           clientName: g('inpClientName'), clientRegion: g('selClientRegion'), clientAddress: g('inpClientAddress'), clientContact: g('inpClientContact'),
           clientPhone: g('inpClientPhone'), clientEmail: g('inpClientEmail'),
-          services: Array.from(document.querySelectorAll('#serviceTypeGrid input.svc-check:checked')).map((c) => c.dataset.svc),
-          otherService: other ? other.value : '',
+          services: selectedServices.slice(),
+          otherService: otherServiceText,
           premises: g('inpPremises'), notes: g('inpNotes'),
           rows: detailRows, payments: paymentTermsList,
           vatRate: settings.vatRate,
@@ -2252,9 +2346,9 @@ function doPost(e) {
         set('inpClientPhone', p.clientPhone); set('inpClientEmail', p.clientEmail);
         set('inpPremises', p.premises); set('inpNotes', p.notes);
         const chosen = Array.isArray(p.services) ? p.services : [];
-        document.querySelectorAll('#serviceTypeGrid input.svc-check').forEach((c) => { c.checked = chosen.includes(c.dataset.svc); });
-        const other = document.getElementById('inpOtherService');
-        if (other) other.value = p.otherService || '';
+        selectedServices = chosen.filter((id) => SERVICE_FLAT.some((x) => x.id === id));
+        otherServiceText = selectedServices.includes('other') ? (p.otherService || '') : '';
+        renderServiceTypes();
         const blank = { code: '', details: '', months: '', visits: '', price: '' };
         detailRows = (Array.isArray(p.rows) && p.rows.length)
           ? p.rows.map((r) => ({ code: r.code || '', details: r.details || '', months: Number(r.months) || 0, visits: Number(r.visits) || 0, price: Number(r.price) || 0 }))
@@ -2267,6 +2361,7 @@ function doPost(e) {
         syncTextareaMirror('inpPremises', 'printPremises');
         syncTextareaMirror('inpNotes', 'printNotes');
         paintStatus();
+        fitClientFields();
         setDirty(!!asDuplicate);
       }
 
@@ -2436,6 +2531,39 @@ function doPost(e) {
         });
       });
 
+      // ---- Auto-fit long text in Region / Email so it stays on one line ----
+      function fitClientFields() {
+        let ctx = null;
+        try { ctx = document.createElement('canvas').getContext('2d'); } catch (e) { ctx = null; }
+        if (!ctx) return;
+        ['selClientRegion', 'inpClientEmail'].forEach((id) => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          const text = id === 'selClientRegion' ? (el.options[el.selectedIndex] ? el.options[el.selectedIndex].text : '') : el.value;
+          const family = getComputedStyle(el).fontFamily;
+          const avail = el.clientWidth - 10;
+          let size = 11.5;
+          if (avail > 20) {
+            ctx.font = size + 'px ' + family;
+            while (size > 7.5 && ctx.measureText(text).width > avail) {
+              size -= 0.5;
+              ctx.font = size + 'px ' + family;
+            }
+          }
+          el.style.fontSize = size + 'px';
+        });
+      }
+      ['selClientRegion', 'inpClientEmail'].forEach((id) => {
+        const el = document.getElementById(id);
+        el.addEventListener('input', fitClientFields);
+        el.addEventListener('change', fitClientFields);
+      });
+      document.getElementById('btnNewProposal').addEventListener('click', () => setTimeout(fitClientFields, 0));
+      window.addEventListener('resize', fitClientFields);
+      window.addEventListener('beforeprint', fitClientFields);
+      window.addEventListener('load', fitClientFields);
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(fitClientFields);
+
       // ================== INIT ==================
       if (settings.googleScriptUrl) {
         pullFromGoogleSheet(settings.googleScriptUrl, true);
@@ -2449,7 +2577,7 @@ function doPost(e) {
       applySettingsToProposal();
       renderDetailRows();
       recalcTotals();
-      ['inpValidUntil', 'inpSalesExec', 'inpSalesPhone', 'inpSalesEmail'].forEach((id) => { document.getElementById(id).value = ''; });
+      ['inpSalesExec', 'inpSalesPhone', 'inpSalesEmail'].forEach((id) => { document.getElementById(id).value = ''; });
       document.getElementById('selSalesExec').value = '';
       setDirty(false);
     })();
