@@ -352,6 +352,8 @@
     .sig-section > .grid { padding-top: 1mm !important; padding-bottom: 0 !important; }
     .sig-section .mt-7 { margin-top: 5mm !important; }
   }
+  .details-table textarea { display: block; width: 100%; border: 1px solid transparent !important; background: transparent !important; font: inherit; font-size: 11px; line-height: 1.4; padding: 2px 3px; border-radius: 2px; resize: none !important; overflow: hidden; }
+  .details-table textarea:focus { outline: none; border-color: var(--hit-green) !important; background: #ffffff !important; }
 </style>
 
 </head>
@@ -374,7 +376,7 @@
           <span>عرض جديد / New</span>
         </button>
 
-        <span id="buildTag" class="text-[10px] text-gray-400 font-mono" title="رقم الإصدار">v3.04</span>
+        <span id="buildTag" class="text-[10px] text-gray-400 font-mono" title="رقم الإصدار">v3.05</span>
         <select id="selStatus" class="px-2 py-1.5 rounded-lg text-xs font-bold border cursor-pointer" title="حالة العرض / Status"></select>
 
         <button id="btnArchive" type="button" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-100 hover:bg-amber-200 text-amber-900 transition cursor-pointer">
@@ -596,7 +598,7 @@
       </div>
 
       <!-- Add Row & Preset Helper (Screen Only) -->
-      <div class="no-print flex flex-wrap items-center justify-between gap-2 mt-1.5">
+      <div class="no-print flex flex-wrap items-center justify-between gap-2 mt-1.5" style="display:none">
         <button id="btnAddRow" type="button" class="inline-flex items-center gap-1 px-2.5 py-1 rounded bg-[#eef5e4] hover:bg-[#d8e7c1] text-[#3f5d15] text-[11px] font-bold border border-[#8cb153] transition cursor-pointer">
           <span>+</span>
           <span>إضافة خدمة / Add Row</span>
@@ -1296,6 +1298,13 @@
         recalcTotals();
       }
 
+      function autoGrowTa(el) {
+        el.style.height = 'auto';
+        el.style.height = (el.scrollHeight + 1) + 'px';
+      }
+      window.addEventListener('beforeprint', () => document.querySelectorAll('#detailsBody textarea').forEach(autoGrowTa));
+      window.addEventListener('resize', () => document.querySelectorAll('#detailsBody textarea').forEach(autoGrowTa));
+
       function renderDetailRows() {
         const tbody = document.getElementById('detailsBody');
         tbody.innerHTML = '';
@@ -1310,13 +1319,7 @@
 
           const codeOpts = ['<option value="">--</option>'].concat(
             settings.presetServices.map((ps, pIdx) =>
-              `<option value="${pIdx}" ${row.code === ps.code && row.details === ps.details ? 'selected' : ''}>${escapeHtml(ps.code || '-')}</option>`
-            )
-          ).join('');
-
-          const detailOpts = ['<option value="">-- اختر الخدمة / Select Service --</option>'].concat(
-            settings.presetServices.map((ps, pIdx) =>
-              `<option value="${pIdx}" ${row.details === ps.details && row.code === ps.code ? 'selected' : ''}>${escapeHtml(ps.details || '-')}</option>`
+              `<option value="${pIdx}" data-code="${escapeAttr(ps.code || '-')}" data-full="${escapeAttr((ps.code || '-') + ' \u2014 ' + (ps.details || ''))}" ${row.code === ps.code ? 'selected' : ''}>${escapeHtml(ps.code || '-')}</option>`
             )
           ).join('');
 
@@ -1325,7 +1328,7 @@
               <select class="text-center font-medium cursor-pointer row-preset-select" data-idx="${idx}" data-field="code">${codeOpts}</select>
             </td>
             <td>
-              <select class="cursor-pointer row-preset-select" data-idx="${idx}" data-field="details">${detailOpts}</select>
+              <textarea rows="1" dir="auto" class="row-details-input" data-idx="${idx}" data-field="details" placeholder="تفاصيل الخدمة / Service details">${escapeHtml(row.details || '')}</textarea>
             </td>
             <td><input type="number" min="0" step="1" class="text-center" data-idx="${idx}" data-field="months" value="${row.months}" /></td>
             <td><input type="number" min="0" step="1" class="text-center" data-idx="${idx}" data-field="visits" value="${row.visits}" /></td>
@@ -1362,6 +1365,25 @@
             recalcTotals();
           });
         });
+
+        // Code select: show "code - service name" only while the list is open
+        tbody.querySelectorAll('select[data-field="code"]').forEach((sel) => {
+          const expand = () => sel.querySelectorAll('option[data-full]').forEach((o) => { o.textContent = o.dataset.full; });
+          const collapse = () => sel.querySelectorAll('option[data-code]').forEach((o) => { o.textContent = o.dataset.code; });
+          sel.addEventListener('mousedown', expand);
+          sel.addEventListener('keydown', (e) => { if (e.key === 'Escape' || e.key === 'Enter' || e.key === 'Tab') collapse(); else expand(); });
+          sel.addEventListener('blur', collapse);
+          sel.addEventListener('change', collapse);
+        });
+
+        // Details: free text, grows with its content
+        tbody.querySelectorAll('textarea[data-field="details"]').forEach((ta) => {
+          ta.addEventListener('input', (e) => {
+            detailRows[Number(e.target.dataset.idx)].details = e.target.value;
+            autoGrowTa(e.target);
+          });
+        });
+        requestAnimationFrame(() => tbody.querySelectorAll('textarea').forEach(autoGrowTa));
 
         // Attach numeric input listeners
         tbody.querySelectorAll('input').forEach((inp) => {
